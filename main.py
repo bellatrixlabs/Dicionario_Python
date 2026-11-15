@@ -1,49 +1,50 @@
 import time
 import requests
 from bs4 import BeautifulSoup
+from rich.console import Console
+from rich.panel import Panel
+from rich import print
+from rich.rule import Rule
 
-# armazena o site numa variável
 site = "https://www.dicio.com.br/"
 
-# cores para uso em textos 
-CIANO = "\033[36m"
-RESET = "\033[0m"
-ROXO = "\033[35m"
-AZUL = "\033[34m"
+console = Console()
 
-print("📚 Dicionário\n")
+console.rule("📚 [bold]Dicionário\n")
+print("\n")
 
-# inicia um cronômetro
-inicio = time.perf_counter()
-
-# faz o loop principal
 dicio = True
 while dicio:
-    # pede ao usuário que digite uma palavra
-    palavra = input(ROXO + "Digite uma palavra: " + RESET)
+    palavra = input("Digite uma palavra: ")
     print("\n")
-    # indica que está buscando a palavra digitada
-    print(AZUL + "Buscando", palavra, "em", site + palavra + "/", "\n" + RESET)
 
-    # faz um requests ao site armazenado 
-    site1 = requests.get(site) 
-    resultado = requests.get(site + palavra + "/")
+    print(f"Procurando a palavra '{palavra}' em [blue]{site + palavra}")
 
-    soup = BeautifulSoup(resultado.text, "html.parser")
-    significado = soup.find("h2", class_="tit-significado")
-    
-    # imprime o resultado na tela
-    for significados in soup.find_all("p", class_="significado"):
-        if significados:
-            print(significado.text, "\n")
-            print(significados.text, "\n")
+    print("\n")
+
+    with console.status("Aguarde..."):
+        site1 = requests.get(site)
+        resultado = requests.get(site + palavra + "/")
+        soup = BeautifulSoup(resultado.text, "html.parser")
+
+        if resultado.status_code == 200:
+            console.print("[green] >>> Acesso concedido. \n")
+            time.sleep(1)
+
+            significado = soup.find("h2", class_="tit-significado")
+
+            for significados in soup.find_all("p", class_="significado"):
+                if significados:
+                    console.print(
+                        Panel(f"{significados.text}\n", title=significado.text)
+                    )
+
+                else:
+                    console.print("[red]Palavra não encontrada. \n")
+
         else:
-            print("Palavra não encontrada. ")
+            console.print(
+                f"[red] >>> Ocorreu um erro ao buscar a palavra '{palavra}'. Tente novamente! \n"
+            )
 
-# finaliza o cronômetro 
-fim = time.perf_counter()
-
-# contabiliza quantos segundos a pesquisa levou para ser executada, imprime e volta ao loop principal
-tempo_total = fim - inicio
-
-print("Essa pesquisa levou", tempo_total, "segundos.")
+        time.sleep(1)
